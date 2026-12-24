@@ -5,7 +5,10 @@ LDLIBS?=-lm
 CURL_CFLAGS!=curl-config --cflags
 CURL_LIBS!=curl-config --libs
 
-.PHONY: all clean
+NOAA_STATIONS_URL?=https://aviationweather.gov/data/cache/stations.cache.json.gz
+OURAIRPORTS_URL?=https://davidmegginson.github.io/ourairports-data/airports.csv
+
+.PHONY: all data update-data clean
 
 all: station_import station_lookup station_enrich weather_fetch_module/weather_test weather_near qalumetbot
 
@@ -42,5 +45,36 @@ qalumetbot: qalumetbot.c station_catalogue.o near_weather.o weather_fetch.o weat
 telegram.o: telegram.c telegram.h
 	$(CC) $(CFLAGS) $(CURL_CFLAGS) -c telegram.c -o $@
 
+data: data/stations.enriched.bin
+
+data/stations.cache.json.gz:
+	mkdir -p data
+	curl -fLo $@.tmp "$(NOAA_STATIONS_URL)"
+	mv $@.tmp $@
+
+data/airports.csv:
+	mkdir -p data
+	curl -fLo $@.tmp "$(OURAIRPORTS_URL)"
+	mv $@.tmp $@
+
+data/stations.bin: station_import data/stations.cache.json.gz
+	gzcat data/stations.cache.json.gz | ./station_import $@.tmp
+	mv $@.tmp $@
+
+data/stations.enriched.bin: station_enrich data/stations.bin data/airports.csv
+	./station_enrich data/stations.bin data/airports.csv $@.tmp
+	mv $@.tmp $@
+
+update-data: station_import station_enrich
+	mkdir -p data
+	curl -fLo data/stations.cache.json.gz.tmp "$(NOAA_STATIONS_URL)"
+	mv data/stations.cache.json.gz.tmp data/stations.cache.json.gz
+	curl -fLo data/airports.csv.tmp "$(OURAIRPORTS_URL)"
+	mv data/airports.csv.tmp data/airports.csv
+	gzcat data/stations.cache.json.gz | ./station_import data/stations.bin.tmp
+	mv data/stations.bin.tmp data/stations.bin
+	./station_enrich data/stations.bin data/airports.csv data/stations.enriched.bin.tmp
+	mv data/stations.enriched.bin.tmp data/stations.enriched.bin
+
 clean:
-	rm -f station_import station_lookup station_enrich station_catalogue.o weather_fetch.o weather_cache.o near_weather.o weather_near qalumetbot weather_fetch_module/weather_test telegram.o
+	rm -f station_import station_lookup station_enrich station_catalogue.o weather_fetch.o weather_cache.o near_weather.o weather_near qalumetbot weather_fetch_module/weather_test telegram.o data/*.tmp

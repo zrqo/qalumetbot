@@ -29,41 +29,22 @@ curl -I https://api.telegram.org
 
 If `/etc/ssl/certs` is empty in a new jail, populate it with `certctl rehash`.
 
-## Building
+## Building and Generating the Station Catalogue
+
+Build all executables, create `data/`, download the NOAA station cache and OurAirports CSV, and generate `data/stations.enriched.bin`:
 
 ```sh
-make clean
 make
+make data
 ```
 
-This builds:
-- `station_import` — imports NOAA AWC station JSON into `AWCSTN1` binary format (`stations.bin`).
-- `station_enrich` — enriches NOAA stations with OurAirports metadata and adds non-NOAA 3/4-character airfields and `local_code` aliases (`AWCSTN2`, `stations.enriched.bin`).
-- `station_lookup` — CLI lookup tool for testing station catalogues.
-- `weather_near` — CLI tool to test nearby METAR/TAF lookups (`./weather_near FACT`).
-- `weather_fetch_module/weather_test` — standalone NOAA JSON API test harness.
-- `qalumetbot` — Telegram bot daemon.
-
-## Generating the Station Catalogue
-
-Create a `data/` directory and download the upstream NOAA station cache and OurAirports CSV:
+To refresh the upstream NOAA and OurAirports files and rebuild the catalogues later:
 
 ```sh
-mkdir -p data
-curl -fLo data/stations.cache.json.gz \
-  "https://aviationweather.gov/data/cache/stations.cache.json.gz"
-curl -fLo data/airports.csv \
-  "https://davidmegginson.github.io/ourairports-data/airports.csv"
+make update-data
 ```
 
-Build the binary catalogues:
-
-```sh
-gzcat data/stations.cache.json.gz | ./station_import data/stations.bin
-./station_enrich data/stations.bin data/airports.csv data/stations.enriched.bin
-```
-
-Verify locally with the CLI:
+Verify locally with the CLI tools:
 
 ```sh
 ./station_lookup data/stations.enriched.bin EGLL
@@ -72,7 +53,7 @@ Verify locally with the CLI:
 
 ## Installing as a FreeBSD Service (Host or Jail)
 
-Create a Telegram bot via `@BotFather` and keep its API token handy.
+> **Note for other users:** `qalumet` / `qalumetbot` is the default FreeBSD service/user name used here. Register your own bot username with `@BotFather` and place your own token in `bot.token` — `qalumetbot` fetches its active `@username` automatically at startup via `getMe`. You can also override the Unix user and file paths via `sysrc` without editing any source files.
 
 ### 1. Create the unprivileged service user and directories
 
@@ -83,11 +64,9 @@ pw useradd qalumet -d /nonexistent -s /usr/sbin/nologin -c "qalumet Telegram bot
 install -d -o root -g qalumet -m 0750 /usr/local/etc/telegrambot/qalumet
 ```
 
-> **Note for other users:** `qalumet` / `qalumetbot` is the example FreeBSD service/user name used here. Register your own bot username with `@BotFather` and place your own token in `bot.token` — `qalumetbot` fetches its active `@username` automatically at startup via `getMe`. You can also override the Unix user and file paths via `sysrc` without editing any source files.
-
 ### 2. Install the bot token
 
-Write the raw BotFather token (single line) to `/usr/local/etc/telegrambot/qalumet/bot.token` and restrict permissions so only `qalumet` can read it:
+Write the raw `@BotFather` token (single line) to `/usr/local/etc/telegrambot/qalumet/bot.token` and restrict permissions so only `qalumet` can read it:
 
 ```sh
 install -o qalumet -g qalumet -m 0600 /dev/null /usr/local/etc/telegrambot/qalumet/bot.token
