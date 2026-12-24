@@ -1,0 +1,33 @@
+#!/bin/sh
+
+# PROVIDE: qalumetbot
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="qalumetbot"
+rcvar="qalumetbot_enable"
+
+load_rc_config $name
+
+: ${qalumetbot_enable:="NO"}
+: ${qalumetbot_user:="qalumet"}
+: ${qalumetbot_catalogue:="/usr/local/etc/telegrambot/qalumet/stations.enriched.bin"}
+: ${qalumetbot_token_file:="/usr/local/etc/telegrambot/qalumet/bot.token"}
+: ${qalumetbot_flags:=""}
+
+pidfile="/var/run/${name}/${name}.pid"
+procname="/usr/local/bin/qalumetbot"
+command="/usr/sbin/daemon"
+command_args="-f -S -T ${name} -p ${pidfile} ${procname} -c ${qalumetbot_catalogue} -t ${qalumetbot_token_file} ${qalumetbot_flags}"
+
+required_files="${qalumetbot_catalogue} ${qalumetbot_token_file}"
+start_precmd="qalumetbot_prestart"
+
+qalumetbot_prestart()
+{
+    install -d -o "${qalumetbot_user}" -m 0755 "/var/run/${name}"
+}
+
+run_rc_command "$1"

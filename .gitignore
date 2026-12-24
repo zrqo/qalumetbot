@@ -1,0 +1,19 @@
+# Compiled objects and binaries
+*.o
+station_import
+station_lookup
+station_enrich
+weather_near
+qalumetbot
+weather_fetch_module/weather_test
+curl_probe
+
+# Local catalogue data, downloads, backups, and secrets
+data/
+*.bin
+*.csv
+*.gz
+*.json
+*.tmp
+*.token
+bot.token*
