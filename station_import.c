@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2026, Barry Martin
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/*
  * station_import.c - import NOAA Aviation Weather Center station cache.
  * C17, no third-party dependencies.
  * Input: JSON array on stdin. Output: versioned native-endian binary catalogue.

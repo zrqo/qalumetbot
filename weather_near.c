@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026, Barry Martin
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
 #define _POSIX_C_SOURCE 200809L
 
 #include "near_weather.h"

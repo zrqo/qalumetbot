@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026, Barry Martin
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
 
 /*
  * station_lookup.c - NOAA aviation station catalogue lookup.

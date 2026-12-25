@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2026, Barry Martin
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/*
  * station_enrich.c - enrich NOAA aviation stations using OurAirports,
  * and include non-NOAA 3/4-character OurAirports airfields and local_code
  * aliases (with flags = 0) so geographical lookups work from any airfield.
